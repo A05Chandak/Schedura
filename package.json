@@ -9,6 +9,9 @@
     "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
     "build": "npm run build --workspace client",
     "db:init": "npm run db:init --workspace server",
+    "db:migrate": "npm run db:migrate --workspace server",
+    "test": "npm run test --workspace server",
+    "test:integration": "npm run test:integration --workspace server",
     "start": "npm run start --workspace server"
   },
   "devDependencies": {

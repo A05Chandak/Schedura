@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "db:init": "node src/scripts/initDatabase.js"
+    "db:init": "node src/scripts/initDatabase.js",
+    "db:migrate": "node src/scripts/runMigrations.js",
+    "test": "node --test --test-isolation=none",
+    "test:integration": "node --test --test-isolation=none test/aiDatabase.integration.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

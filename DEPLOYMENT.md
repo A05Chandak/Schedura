@@ -4,12 +4,14 @@ This project is split into:
 
 - `client/`: Vite + React frontend
 - `server/`: Node.js + Express backend
+- `ai-service/`: FastAPI + LangGraph + Gemini orchestration
 - MySQL: external database
 
 The cleanest deployment path for this repo is:
 
 - Frontend: Vercel
 - Backend: Render
+- AI service: a separate Render Docker web service
 - MySQL: Railway MySQL
 
 That keeps the setup simple and matches how the app is already structured.
@@ -19,9 +21,10 @@ That keeps the setup simple and matches how the app is already structured.
 1. Make sure the project is pushed to GitHub.
 2. Make sure `.env` files are not committed.
 3. Rotate any database password that was previously stored in `server/.env`.
-4. Keep these two files handy:
+4. Keep these three files handy:
    - `client/.env.example`
    - `server/.env.example`
+   - `ai-service/.env.example`
 
 ## 2. Deploy MySQL First
 
@@ -69,6 +72,7 @@ DB_PORT=your-railway-port
 DB_USER=your-railway-user
 DB_PASSWORD=your-railway-password
 DB_NAME=your-railway-database
+AI_SERVICE_TOKEN=generate-a-long-random-shared-secret
 ```
 
 4. From the project root, run:
@@ -107,6 +111,7 @@ DB_PORT=your-railway-port
 DB_USER=your-railway-user
 DB_PASSWORD=your-railway-password
 DB_NAME=your-railway-database
+AI_SERVICE_TOKEN=generate-a-long-random-shared-secret
 ```
 
 Notes:
@@ -143,6 +148,7 @@ If health fails, the problem is almost always one of these:
 
 ```env
 VITE_API_URL=https://your-render-backend.onrender.com/api
+VITE_AI_API_URL=https://your-ai-render-service.onrender.com/api
 ```
 
 6. Deploy.
@@ -216,12 +222,14 @@ DB_PORT=3306
 DB_USER=...
 DB_PASSWORD=...
 DB_NAME=...
+AI_SERVICE_TOKEN=...
 ```
 
 ### Frontend
 
 ```env
 VITE_API_URL=https://your-backend-domain/api
+VITE_AI_API_URL=https://your-ai-service-domain/api
 ```
 
 ## 9. Local Commands You Will Reuse
@@ -275,13 +283,56 @@ Deploy in this exact sequence:
 1. Railway MySQL
 2. Run `npm run db:init` against Railway
 3. Render backend
-4. Vercel frontend
-5. Update Render `CLIENT_URL`
-6. Test everything
+4. Render AI service
+5. Vercel frontend
+6. Update both Render services' `CLIENT_URL`
+7. Test everything
+
+## 12. Deploy the AI Service
+
+Create a Render Blueprint using `render-ai.yaml`, or create a second Render web service with root directory `ai-service/` and Docker deployment. The supplied Docker image binds to Render's `PORT`, includes the policy documents, and exposes `/health`.
+
+Configure:
+
+```env
+CLIENT_URL=https://your-project.vercel.app
+SCHEDURA_API_URL=https://your-render-backend.onrender.com/api
+AI_SERVICE_TOKEN=a-long-random-shared-service-token
+GEMINI_API_KEY=your-server-side-gemini-key
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_TIMEOUT_SECONDS=20
+POLICY_DB_PATH=/var/data/policy_vectors.db
+POLICY_DOCUMENTS_DIR=policy_docs
+POLICY_TOP_K=4
+```
+
+Set the exact same `AI_SERVICE_TOKEN` on the Node Render service. Do not expose either server-side key through Vercel.
+
+After the AI service is healthy, add this Vercel variable and redeploy the frontend:
+
+```env
+VITE_AI_API_URL=https://your-ai-render-service.onrender.com/api
+```
+
+Attach a persistent disk at `/var/data` (the Blueprint declares a 1 GB disk). Only the policy vector index is stored there. Workflows, proposals, approvals, and execution logs remain in MySQL. Without the disk, Render's ephemeral filesystem will rebuild and then lose the SQLite vector index on every restart.
+
+Verify:
+
+```txt
+https://your-ai-render-service.onrender.com/health
+https://your-ai-render-service.onrender.com/api/copilot/llm/status
+```
+
+Then call `POST /api/copilot/llm/verify` once. A successful response must say `verified: true` and `mode: gemini`; a fallback response is not a live-model verification.
+
+Do not put `GEMINI_API_KEY` or `AI_SERVICE_TOKEN` in Vercel. Persistent disks restrict the AI service to one instance; migrate policy vectors to a shared vector service before horizontally scaling.
+
+This repository has been prepared for deployment, but no production deployment was performed or verified in the local implementation session.
 
 ## Official Docs
 
 - Vercel Vite docs: https://vercel.com/docs/frameworks/frontend/vite
-- Render monorepo docs: https://render-web.app.render.com/docs/monorepo-support
-- Render environment variable docs: https://render-web.app.render.com/docs/environment-variables
+- Render Blueprint reference: https://render.com/docs/blueprint-spec
+- Render persistent disks: https://render.com/docs/disks
+- Render environment variables: https://render.com/docs/configure-environment-variables
 - Railway docs: https://docs.railway.com/

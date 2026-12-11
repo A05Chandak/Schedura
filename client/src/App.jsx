@@ -14,10 +14,13 @@ import UpgradePlanPage from "./pages/UpgradePlanPage";
 import ProfilePage from "./pages/ProfilePage";
 import BookingPage from "./pages/BookingPage";
 import ConfirmationPage from "./pages/ConfirmationPage";
+import AiCopilotPage from "./pages/AiCopilotPage";
+import AgentActivityPage from "./pages/AgentActivityPage";
 import http from "./api/http";
 
 const primaryNavItems = [
   { to: "/", label: "Scheduling", icon: "->", end: true },
+  { to: "/ai-copilot", label: "AI Copilot", icon: "AI" },
   { to: "/meetings", label: "Meetings", icon: "[]" },
   { to: "/availability", label: "Availability", icon: "o" }
 ];
@@ -25,6 +28,7 @@ const primaryNavItems = [
 const secondaryNavItems = [
   { to: "/contacts", label: "Contacts", icon: "*" },
   { to: "/workflows", label: "Workflows", icon: "<>" },
+  { to: "/agent-activity", label: "Agent Activity", icon: "::" },
   { to: "/integrations", label: "Integrations & apps", icon: "+" },
   { to: "/routing", label: "Routing", icon: "=>" },
   { to: "/analytics", label: "Analytics", icon: "#" },
@@ -34,7 +38,7 @@ const secondaryNavItems = [
 
 const onboardingItems = [
   {
-    title: "Get to know Calendly",
+    title: "Get to know Schedura",
     subtitle: "1 video",
     description: "Start with a quick overview of the workspace so the main scheduling flow, booking links, and settings feel familiar.",
     icon: "o"
@@ -46,7 +50,7 @@ const onboardingItems = [
     icon: "+"
   },
   {
-    title: "Using Calendly with a team",
+    title: "Using Schedura with a team",
     subtitle: "1 / 2 tasks",
     description: "Set up shared habits for booking, event ownership, and follow-through so the team experience stays organized.",
     icon: "*"
@@ -69,6 +73,8 @@ const pageTitleMap = {
   "/": "Scheduling",
   "/meetings": "Meetings",
   "/availability": "Availability",
+  "/ai-copilot": "AI Copilot",
+  "/agent-activity": "Agent Activity",
   "/routing": "Routing",
   "/analytics": "Analytics",
   "/contacts": "Contacts",
@@ -107,6 +113,7 @@ function AppShell() {
   }, [location.pathname, location.search]);
 
   const pageTitle = pageTitleMap[location.pathname] || "Scheduling";
+  const isFocusPage = ["/ai-copilot", "/agent-activity"].includes(location.pathname);
   const handleCreate = () => navigate(`/?new=${Date.now()}`);
 
   return (
@@ -124,7 +131,7 @@ function AppShell() {
             <div className="brand-ring-inner">AC</div>
           </div>
           <div className="brand-copy">
-            <h1>Calendly</h1>
+            <h1>Schedura AI</h1>
           </div>
           <button
             type="button"
@@ -181,7 +188,7 @@ function AppShell() {
         </button>
       </aside>
 
-      <main className={`workspace-shell ${isRailOpen ? "rail-open" : "rail-closed"}`}>
+      <main className={`workspace-shell ${isRailOpen && !isFocusPage ? "rail-open" : "rail-closed"}`}>
         <section className="page-shell">
           <header className="topbar">
             <div className="topbar-main">
@@ -196,7 +203,7 @@ function AppShell() {
                 <span />
               </button>
               <div>
-                <p className="topbar-label">My Calendly</p>
+                <p className="topbar-label">My Schedura</p>
                 <h2>{pageTitle}</h2>
               </div>
             </div>
@@ -217,6 +224,8 @@ function AppShell() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/availability" element={<AvailabilityPage />} />
             <Route path="/meetings" element={<MeetingsPage />} />
+            <Route path="/ai-copilot" element={<AiCopilotPage />} />
+            <Route path="/agent-activity" element={<AgentActivityPage />} />
             <Route path="/routing" element={<RoutingPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/contacts" element={<ContactsPage />} />
@@ -229,7 +238,7 @@ function AppShell() {
           </Routes>
         </section>
 
-        {isRailOpen ? (
+        {isRailOpen && !isFocusPage ? (
           <aside className="right-rail">
             <div className="rail-header">
               <h3>Get started</h3>
@@ -264,11 +273,11 @@ function AppShell() {
             </div>
             <button type="button" className="rail-dismiss" onClick={() => setIsRailOpen(false)}>Don't show again</button>
           </aside>
-        ) : (
+        ) : !isFocusPage ? (
           <button type="button" className="rail-reopen" onClick={() => setIsRailOpen(true)}>
             Open Get started
           </button>
-        )}
+        ) : null}
       </main>
     </div>
   );

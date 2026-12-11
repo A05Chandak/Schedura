@@ -1,0 +1,9 @@
+{
+  "generatedAt": "2026-12-11T13:50:27.671900+00:00",
+  "evaluationType": "live_gemini",
+  "status": "skipped",
+  "scenarioCount": 0,
+  "metrics": {},
+  "results": [],
+  "reason": "GEMINI_API_KEY is not configured. No live metrics were generated."
+}

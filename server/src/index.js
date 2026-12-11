@@ -5,6 +5,7 @@ import eventTypeRoutes from "./routes/eventTypeRoutes.js";
 import availabilityRoutes from "./routes/availabilityRoutes.js";
 import meetingRoutes from "./routes/meetingRoutes.js";
 import publicRoutes from "./routes/publicRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 import { pingDatabase } from "./config/db.js";
 
 dotenv.config();
@@ -28,6 +29,7 @@ app.use("/api/event-types", eventTypeRoutes);
 app.use("/api/availability", availabilityRoutes);
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/public", publicRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ message: "Route not found" });

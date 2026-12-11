@@ -5,4 +5,14 @@ dist
 coverage
 *.log
 client/dist
+.venv
+__pycache__
+.pytest_cache
+.pytest_tmp
+ai-service/test-output
+ai-service/tests/*.db
+.edge-headless
+ai-service/chroma_data
+ai-service/data/*.db
+ai-service/data/*.db-*
 
