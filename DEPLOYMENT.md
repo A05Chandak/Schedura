@@ -31,7 +31,7 @@ Enter the following values when Render prompts:
 | `DB_PASSWORD` | TiDB password; enter only in Render |
 | `GEMINI_API_KEY` | Gemini key; enter only in Render |
 
-The Blueprint supplies `DB_NAME=schedura`, `DB_SSL=true`, the Vercel origin, and a generated internal service token. Its one-time initialization hook waits for TiDB, creates the schema, and inserts idempotent sample data.
+The Blueprint supplies `DB_NAME=test`, `DB_SSL=true`, the Vercel origin, and a generated internal service token. TiDB Starter creates the `test` database automatically. The Node start command then applies Schedura's idempotent schema and sample data before starting the API.
 
 The AI service writes its policy index to `/tmp`. Render's free filesystem is ephemeral, so the index is rebuilt from committed policy documents after restarts.
 

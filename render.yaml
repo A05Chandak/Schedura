@@ -7,8 +7,7 @@ services:
     rootDir: server
     branch: feature/schedura-ai
     buildCommand: npm install
-    startCommand: npm start
-    initialDeployHook: npm run db:init
+    startCommand: npm run db:init && npm start
     healthCheckPath: /api/health
     envVars:
       - fromGroup: schedura-service-auth
@@ -21,7 +20,7 @@ services:
       - key: DB_PASSWORD
         sync: false
       - key: DB_NAME
-        value: schedura
+        value: test
       - key: DB_SSL
         value: "true"
       - key: DB_INIT_ATTEMPTS
