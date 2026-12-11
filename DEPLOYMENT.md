@@ -35,6 +35,8 @@ The Blueprint supplies `DB_NAME=test`, `DB_SSL=true`, the Vercel origin, and a g
 
 The AI service writes its policy index to `/tmp`. Render's free filesystem is ephemeral, so the index is rebuilt from committed policy documents after restarts.
 
+FastAPI calls the public Node HTTPS endpoint with the generated service token. Its tool timeout is 75 seconds so a request can wake a sleeping free Node instance.
+
 ## 3. Configure Vercel
 
 In the existing `calendly-clone-client` project, add Production environment variables:

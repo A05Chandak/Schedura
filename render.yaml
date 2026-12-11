@@ -42,16 +42,8 @@ services:
       - fromGroup: schedura-service-auth
       - key: CLIENT_URL
         value: https://calendly-clone-client.vercel.app
-      - key: SCHEDURA_API_HOST
-        fromService:
-          type: web
-          name: schedura-api-a05chandak
-          property: host
-      - key: SCHEDURA_API_PORT
-        fromService:
-          type: web
-          name: schedura-api-a05chandak
-          property: port
+      - key: SCHEDURA_API_URL
+        value: https://schedura-api-a05chandak.onrender.com/api
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
@@ -59,7 +51,7 @@ services:
       - key: GEMINI_TIMEOUT_SECONDS
         value: "20"
       - key: TOOL_TIMEOUT_SECONDS
-        value: "10"
+        value: "75"
       - key: POLICY_DB_PATH
         value: /tmp/policy_vectors.db
       - key: POLICY_DOCUMENTS_DIR
