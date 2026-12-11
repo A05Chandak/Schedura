@@ -6,6 +6,8 @@ import mysql from "mysql2/promise";
 
 dotenv.config();
 
+const useTls = /^(1|true|required)$/i.test(process.env.DB_SSL || "");
+
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = path.dirname(currentFile);
 const rootDir = path.resolve(currentDir, "../..");
@@ -16,6 +18,7 @@ const connectionOptions = {
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || process.env.MYSQL_USER || "root",
   password: process.env.DB_PASSWORD || process.env.MYSQL_PASSWORD || "",
+  ssl: useTls ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
   multipleStatements: true
 };
 

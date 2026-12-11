@@ -1,20 +1,4 @@
 services:
-  - type: pserv
-    runtime: docker
-    name: schedura-mysql-a05chandak
-    region: singapore
-    plan: 0.5c-512mb
-    rootDir: render/mysql
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    autoDeployTrigger: "off"
-    envVars:
-      - fromGroup: schedura-mysql
-    disk:
-      name: schedura-mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 10
-
   - type: web
     runtime: node
     name: schedura-api-a05chandak
@@ -27,15 +11,19 @@ services:
     initialDeployHook: npm run db:init
     healthCheckPath: /api/health
     envVars:
-      - fromGroup: schedura-mysql
       - fromGroup: schedura-service-auth
       - key: DB_HOST
-        fromService:
-          type: pserv
-          name: schedura-mysql-a05chandak
-          property: host
+        sync: false
       - key: DB_PORT
-        value: "3306"
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: schedura
+      - key: DB_SSL
+        value: "true"
       - key: DB_INIT_ATTEMPTS
         value: "60"
       - key: CLIENT_URL
@@ -45,7 +33,7 @@ services:
     runtime: docker
     name: schedura-ai-a05chandak
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     rootDir: ai-service
     branch: feature/schedura-ai
     dockerfilePath: ./Dockerfile
@@ -74,28 +62,13 @@ services:
       - key: TOOL_TIMEOUT_SECONDS
         value: "10"
       - key: POLICY_DB_PATH
-        value: /var/data/policy_vectors.db
+        value: /tmp/policy_vectors.db
       - key: POLICY_DOCUMENTS_DIR
         value: policy_docs
       - key: POLICY_TOP_K
         value: "4"
-    disk:
-      name: schedura-policy-data
-      mountPath: /var/data
-      sizeGB: 1
 
 envVarGroups:
-  - name: schedura-mysql
-    envVars:
-      - key: MYSQL_DATABASE
-        value: schedura
-      - key: MYSQL_USER
-        value: schedura
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
-
   - name: schedura-service-auth
     envVars:
       - key: AI_SERVICE_TOKEN
