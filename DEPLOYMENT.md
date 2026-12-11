@@ -1,10 +1,9 @@
 # Render Deployment Guide
 
-Schedura can run entirely on Render. Railway is not required.
+Schedura uses the existing Vercel frontend and Render for its backend services. Railway is not required.
 
 The root [render.yaml](render.yaml) Blueprint defines:
 
-- `schedura-web-a05chandak`: React static site
 - `schedura-api-a05chandak`: Node/Express web service
 - `schedura-ai-a05chandak`: FastAPI Docker web service
 - `schedura-mysql-a05chandak`: private MySQL 8 service
@@ -25,17 +24,17 @@ Render persistent disks and private services require paid resources. Review the 
 4. Select branch `feature/schedura-ai`.
 5. Keep the Blueprint path as `render.yaml`.
 6. Enter `GEMINI_API_KEY` when Render prompts for it. This value is supplied directly to Render and must never be added to Git or the frontend.
-7. Review all four resources, both disks, the selected region, and the estimated cost.
+7. Review all three resources, both disks, the selected region, and the estimated cost.
 8. Select **Deploy Blueprint** only after accepting that cost.
 
 The Node service's one-time initial deploy hook waits for MySQL, creates the `schedura` database schema, and inserts the idempotent sample data. The Node and AI services share a generated `AI_SERVICE_TOKEN` through a private Render environment group.
 
 ## Expected URLs
 
-If all service names are available, the expected public URLs are:
+The existing frontend and expected backend URLs are:
 
 ```text
-https://schedura-web-a05chandak.onrender.com
+https://calendly-clone-client.vercel.app
 https://schedura-api-a05chandak.onrender.com/api/health
 https://schedura-ai-a05chandak.onrender.com/health
 ```
@@ -44,10 +43,10 @@ If Render changes any service name or subdomain, update these environment variab
 
 - Node `CLIENT_URL`
 - AI `CLIENT_URL`
-- Static site `VITE_API_URL`
-- Static site `VITE_AI_API_URL`
+- Vercel `VITE_API_URL`
+- Vercel `VITE_AI_API_URL`
 
-The frontend values are embedded during its build, so changing them requires a static-site redeploy.
+Set the Vercel production variables after Render assigns the backend URLs, then redeploy the Vercel project. Vite embeds these values during its build.
 
 ## Verify
 
@@ -56,7 +55,7 @@ Check the services in this order:
 1. MySQL private service reports **Live**.
 2. Node health returns `{"status":"ok","database":"connected"}`.
 3. AI health returns `status: ok`, `backend: connected`, and `policyDocuments: 6`.
-4. The React site loads and its dashboard shows MySQL connected.
+4. The Vercel site loads and its dashboard shows MySQL connected.
 5. Create a test booking and confirm it appears under Meetings.
 6. Ask the Copilot for the cancellation policy and confirm citations appear.
 7. Create a scheduling proposal, approve it, and confirm the mutation and Agent Activity record.

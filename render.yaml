@@ -39,7 +39,7 @@ services:
       - key: DB_INIT_ATTEMPTS
         value: "60"
       - key: CLIENT_URL
-        value: https://schedura-web-a05chandak.onrender.com
+        value: https://calendly-clone-client.vercel.app
 
   - type: web
     runtime: docker
@@ -54,7 +54,7 @@ services:
     envVars:
       - fromGroup: schedura-service-auth
       - key: CLIENT_URL
-        value: https://schedura-web-a05chandak.onrender.com
+        value: https://calendly-clone-client.vercel.app
       - key: SCHEDURA_API_HOST
         fromService:
           type: web
@@ -83,23 +83,6 @@ services:
       name: schedura-policy-data
       mountPath: /var/data
       sizeGB: 1
-
-  - type: web
-    runtime: static
-    name: schedura-web-a05chandak
-    rootDir: client
-    branch: feature/schedura-ai
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    envVars:
-      - key: VITE_API_URL
-        value: https://schedura-api-a05chandak.onrender.com/api
-      - key: VITE_AI_API_URL
-        value: https://schedura-ai-a05chandak.onrender.com/api
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
 
 envVarGroups:
   - name: schedura-mysql
