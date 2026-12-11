@@ -1604,9 +1604,10 @@ select:focus {
 }
 
 .ai-chat-panel {
-  min-height: 660px;
+  height: calc(100vh - 350px);
+  min-height: 460px;
   display: grid;
-  grid-template-rows: minmax(380px, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -1615,8 +1616,7 @@ select:focus {
 }
 
 .ai-messages {
-  max-height: 58vh;
-  min-height: 420px;
+  min-height: 0;
   overflow-y: auto;
   padding: 28px;
   display: flex;
