@@ -1,338 +1,89 @@
-# Deployment Guide
+# Render Deployment Guide
 
-This project is split into:
+Schedura can run entirely on Render. Railway is not required.
 
-- `client/`: Vite + React frontend
-- `server/`: Node.js + Express backend
-- `ai-service/`: FastAPI + LangGraph + Gemini orchestration
-- MySQL: external database
+The root [render.yaml](render.yaml) Blueprint defines:
 
-The cleanest deployment path for this repo is:
+- `schedura-web-a05chandak`: React static site
+- `schedura-api-a05chandak`: Node/Express web service
+- `schedura-ai-a05chandak`: FastAPI Docker web service
+- `schedura-mysql-a05chandak`: private MySQL 8 service
+- a 10 GB MySQL disk mounted at `/var/lib/mysql`
+- a 1 GB policy-vector disk mounted at `/var/data`
 
-- Frontend: Vercel
-- Backend: Render
-- AI service: a separate Render Docker web service
-- MySQL: Railway MySQL
+MySQL is reachable only over Render's private network. The Blueprint generates the MySQL application password, root password, and internal AI service token. None are committed to Git.
 
-That keeps the setup simple and matches how the app is already structured.
+## Cost warning
 
-## 1. Before You Deploy
+Render persistent disks and private services require paid resources. Review the estimated monthly charge in the Render Blueprint screen before selecting **Deploy Blueprint**. The Blueprint uses the smallest current private-service plan for MySQL and the AI service; increase memory if production load requires it.
 
-1. Make sure the project is pushed to GitHub.
-2. Make sure `.env` files are not committed.
-3. Rotate any database password that was previously stored in `server/.env`.
-4. Keep these three files handy:
-   - `client/.env.example`
-   - `server/.env.example`
-   - `ai-service/.env.example`
+## Deploy
 
-## 2. Deploy MySQL First
+1. Open the Render Dashboard and sign in.
+2. Choose **New → Blueprint**.
+3. Connect `https://github.com/A05Chandak/Schedura`.
+4. Select branch `feature/schedura-ai`.
+5. Keep the Blueprint path as `render.yaml`.
+6. Enter `GEMINI_API_KEY` when Render prompts for it. This value is supplied directly to Render and must never be added to Git or the frontend.
+7. Review all four resources, both disks, the selected region, and the estimated cost.
+8. Select **Deploy Blueprint** only after accepting that cost.
 
-Create the database before deploying the backend.
+The Node service's one-time initial deploy hook waits for MySQL, creates the `schedura` database schema, and inserts the idempotent sample data. The Node and AI services share a generated `AI_SERVICE_TOKEN` through a private Render environment group.
 
-1. Sign in to Railway.
-2. Create a new project.
-3. Add a MySQL service.
-4. Open the MySQL service and copy these values from Railway:
-   - host
-   - port
-   - user
-   - password
-   - database name
+## Expected URLs
 
-Railway usually exposes them with names similar to:
+If all service names are available, the expected public URLs are:
 
-```env
-MYSQLHOST=
-MYSQLPORT=
-MYSQLUSER=
-MYSQLPASSWORD=
-MYSQLDATABASE=
+```text
+https://schedura-web-a05chandak.onrender.com
+https://schedura-api-a05chandak.onrender.com/api/health
+https://schedura-ai-a05chandak.onrender.com/health
 ```
 
-## 3. Initialize the Remote Database
+If Render changes any service name or subdomain, update these environment variables and redeploy the affected service:
 
-This repo already includes a database initializer:
+- Node `CLIENT_URL`
+- AI `CLIENT_URL`
+- Static site `VITE_API_URL`
+- Static site `VITE_AI_API_URL`
+
+The frontend values are embedded during its build, so changing them requires a static-site redeploy.
+
+## Verify
+
+Check the services in this order:
+
+1. MySQL private service reports **Live**.
+2. Node health returns `{"status":"ok","database":"connected"}`.
+3. AI health returns `status: ok`, `backend: connected`, and `policyDocuments: 6`.
+4. The React site loads and its dashboard shows MySQL connected.
+5. Create a test booking and confirm it appears under Meetings.
+6. Ask the Copilot for the cancellation policy and confirm citations appear.
+7. Create a scheduling proposal, approve it, and confirm the mutation and Agent Activity record.
+
+If `GEMINI_API_KEY` is omitted or invalid, the AI health response and Copilot explicitly show deterministic fallback instead of claiming Gemini execution.
+
+## Database operations
+
+The database is private, so administration happens from the Render Shell for a service in the same workspace. Do not expose port 3306 publicly.
+
+For future additive migrations, open the Node service Shell and run:
 
 ```bash
-npm run db:init
+npm run db:migrate
 ```
 
-Run it against your Railway MySQL instance from your local machine.
+Use `mysqldump` for backups. Render explicitly warns that disk snapshots are not a substitute for database-aware MySQL backups.
 
-1. Open `server/.env`.
-2. Replace the local DB values with the Railway values.
-3. Keep `CLIENT_URL` as a temporary placeholder for now, for example:
+## Limitations
 
-```env
-PORT=4000
-CLIENT_URL=https://temporary-frontend-url.vercel.app
-DB_HOST=your-railway-host
-DB_PORT=your-railway-port
-DB_USER=your-railway-user
-DB_PASSWORD=your-railway-password
-DB_NAME=your-railway-database
-AI_SERVICE_TOKEN=generate-a-long-random-shared-secret
-```
+- The MySQL and policy disks constrain their services to one instance and disable zero-downtime deploys for those services.
+- Self-hosted MySQL requires monitoring, upgrades, and tested `mysqldump` backups.
+- The current application still has one implicit workspace owner and is not production-ready for multi-tenant authentication.
+- Deployment is not complete until the Blueprint reports all resources Live and the verification steps pass.
 
-4. From the project root, run:
+## Official references
 
-```bash
-npm install
-npm run db:init
-```
-
-What this does:
-
-- creates the database if needed
-- runs `server/sql/schema.sql`
-- runs `server/sql/seed.sql`
-
-## 4. Deploy the Backend on Render
-
-1. Sign in to Render.
-2. Click `New +`.
-3. Choose `Web Service`.
-4. Connect your GitHub repository.
-5. Set the service root directory to `server`.
-6. Use these settings:
-
-```txt
-Build Command: npm install
-Start Command: npm start
-```
-
-7. Add these environment variables in Render:
-
-```env
-CLIENT_URL=https://temporary-frontend-url.vercel.app
-DB_HOST=your-railway-host
-DB_PORT=your-railway-port
-DB_USER=your-railway-user
-DB_PASSWORD=your-railway-password
-DB_NAME=your-railway-database
-AI_SERVICE_TOKEN=generate-a-long-random-shared-secret
-```
-
-Notes:
-
-- You usually do not need to hardcode `PORT` on Render because Render provides it.
-- Your server already reads `process.env.PORT`, so it is compatible.
-
-8. Deploy the service.
-9. After deploy finishes, open:
-
-```txt
-https://your-render-backend.onrender.com/api/health
-```
-
-You should see:
-
-```json
-{"status":"ok","database":"connected"}
-```
-
-If health fails, the problem is almost always one of these:
-
-- bad MySQL host or password
-- database was not initialized
-- wrong database name
-
-## 5. Deploy the Frontend on Vercel
-
-1. Sign in to Vercel.
-2. Create a new project from the same GitHub repository.
-3. Set the root directory to `client`.
-4. Vercel should detect Vite automatically.
-5. Add this environment variable:
-
-```env
-VITE_API_URL=https://your-render-backend.onrender.com/api
-VITE_AI_API_URL=https://your-ai-render-service.onrender.com/api
-```
-
-6. Deploy.
-
-After deployment, Vercel will give you a frontend URL such as:
-
-```txt
-https://your-project.vercel.app
-```
-
-## 6. Fix CORS With the Real Frontend URL
-
-Your backend only allows the origin stored in `CLIENT_URL`:
-
-- `server/src/index.js`
-
-So after the frontend is live:
-
-1. Copy your real Vercel frontend URL.
-2. Go back to Render.
-3. Update:
-
-```env
-CLIENT_URL=https://your-project.vercel.app
-```
-
-4. Redeploy the backend.
-
-This is the step that makes browser API calls work in production.
-
-## 7. Final Production Check
-
-Test these URLs:
-
-1. Backend health:
-
-```txt
-https://your-render-backend.onrender.com/api/health
-```
-
-2. Frontend home page:
-
-```txt
-https://your-project.vercel.app
-```
-
-3. Public booking page:
-
-```txt
-https://your-project.vercel.app/book/intro-call
-```
-
-Then verify:
-
-- dashboard loads
-- event types load
-- availability page loads
-- booking page shows slots
-- booking creation works
-- meetings page shows seeded meetings
-
-## 8. Required Environment Variables
-
-### Backend
-
-```env
-PORT=4000
-CLIENT_URL=https://your-frontend-domain
-DB_HOST=...
-DB_PORT=3306
-DB_USER=...
-DB_PASSWORD=...
-DB_NAME=...
-AI_SERVICE_TOKEN=...
-```
-
-### Frontend
-
-```env
-VITE_API_URL=https://your-backend-domain/api
-VITE_AI_API_URL=https://your-ai-service-domain/api
-```
-
-## 9. Local Commands You Will Reuse
-
-From the project root:
-
-```bash
-npm install
-npm run db:init
-npm run dev
-npm run build
-npm start
-```
-
-## 10. Common Problems
-
-### `Route not found`
-
-Use the API prefix:
-
-```txt
-/api/...
-```
-
-Example:
-
-```txt
-https://your-render-backend.onrender.com/api/health
-```
-
-### CORS error in browser
-
-`CLIENT_URL` on Render does not exactly match your Vercel frontend URL.
-
-### Frontend loads but no data appears
-
-`VITE_API_URL` is wrong in Vercel.
-
-### Health works but booking fails
-
-The database likely was not seeded or the backend is pointing to the wrong MySQL database.
-
-### Render works slowly on first request
-
-This can happen on lower-tier instances if the service spins down when idle.
-
-## 11. Recommended Order
-
-Deploy in this exact sequence:
-
-1. Railway MySQL
-2. Run `npm run db:init` against Railway
-3. Render backend
-4. Render AI service
-5. Vercel frontend
-6. Update both Render services' `CLIENT_URL`
-7. Test everything
-
-## 12. Deploy the AI Service
-
-Create a Render Blueprint using `render-ai.yaml`, or create a second Render web service with root directory `ai-service/` and Docker deployment. The supplied Docker image binds to Render's `PORT`, includes the policy documents, and exposes `/health`.
-
-Configure:
-
-```env
-CLIENT_URL=https://your-project.vercel.app
-SCHEDURA_API_URL=https://your-render-backend.onrender.com/api
-AI_SERVICE_TOKEN=a-long-random-shared-service-token
-GEMINI_API_KEY=your-server-side-gemini-key
-GEMINI_MODEL=gemini-3.8-flash
-GEMINI_TIMEOUT_SECONDS=20
-POLICY_DB_PATH=/var/data/policy_vectors.db
-POLICY_DOCUMENTS_DIR=policy_docs
-POLICY_TOP_K=4
-```
-
-Set the exact same `AI_SERVICE_TOKEN` on the Node Render service. Do not expose either server-side key through Vercel.
-
-After the AI service is healthy, add this Vercel variable and redeploy the frontend:
-
-```env
-VITE_AI_API_URL=https://your-ai-render-service.onrender.com/api
-```
-
-Attach a persistent disk at `/var/data` (the Blueprint declares a 1 GB disk). Only the policy vector index is stored there. Workflows, proposals, approvals, and execution logs remain in MySQL. Without the disk, Render's ephemeral filesystem will rebuild and then lose the SQLite vector index on every restart.
-
-Verify:
-
-```txt
-https://your-ai-render-service.onrender.com/health
-https://your-ai-render-service.onrender.com/api/copilot/llm/status
-```
-
-Then call `POST /api/copilot/llm/verify` once. A successful response must say `verified: true` and `mode: gemini`; a fallback response is not a live-model verification.
-
-Do not put `GEMINI_API_KEY` or `AI_SERVICE_TOKEN` in Vercel. Persistent disks restrict the AI service to one instance; migrate policy vectors to a shared vector service before horizontally scaling.
-
-This repository has been prepared for deployment, but no production deployment was performed or verified in the local implementation session.
-
-## Official Docs
-
-- Vercel Vite docs: https://vercel.com/docs/frameworks/frontend/vite
-- Render Blueprint reference: https://render.com/docs/blueprint-spec
-- Render persistent disks: https://render.com/docs/disks
-- Render environment variables: https://render.com/docs/configure-environment-variables
-- Railway docs: https://docs.railway.com/
+- [Render MySQL deployment](https://render.com/docs/deploy-mysql)
+- [Render Blueprint specification](https://render.com/docs/blueprint-spec)
+- [Render persistent disks](https://render.com/docs/disks)

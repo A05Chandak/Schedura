@@ -11,16 +11,32 @@ const currentDir = path.dirname(currentFile);
 const rootDir = path.resolve(currentDir, "../..");
 const sqlDir = path.join(rootDir, "sql");
 
-const connection = await mysql.createConnection({
+const connectionOptions = {
   host: process.env.DB_HOST || "localhost",
   port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
+  user: process.env.DB_USER || process.env.MYSQL_USER || "root",
+  password: process.env.DB_PASSWORD || process.env.MYSQL_PASSWORD || "",
   multipleStatements: true
-});
+};
+
+const connectWithRetry = async () => {
+  const attempts = Number(process.env.DB_INIT_ATTEMPTS || 30);
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await mysql.createConnection(connectionOptions);
+    } catch (error) {
+      if (attempt === attempts) throw error;
+      console.log(`Database is not ready (attempt ${attempt}/${attempts}); retrying in 2 seconds.`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
+  throw new Error("Database initialization exhausted all connection attempts.");
+};
+
+const connection = await connectWithRetry();
 
 try {
-  const dbName = process.env.DB_NAME || "calendly_clone";
+  const dbName = process.env.DB_NAME || process.env.MYSQL_DATABASE || "calendly_clone";
   const schema = await fs.readFile(path.join(sqlDir, "schema.sql"), "utf8");
   const seed = await fs.readFile(path.join(sqlDir, "seed.sql"), "utf8");
 

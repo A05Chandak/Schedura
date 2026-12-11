@@ -1,0 +1,119 @@
+services:
+  - type: pserv
+    runtime: docker
+    name: schedura-mysql-a05chandak
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: render/mysql
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    envVars:
+      - fromGroup: schedura-mysql
+    disk:
+      name: schedura-mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+
+  - type: web
+    runtime: node
+    name: schedura-api-a05chandak
+    region: singapore
+    plan: free
+    rootDir: server
+    branch: feature/schedura-ai
+    buildCommand: npm install
+    startCommand: npm start
+    initialDeployHook: npm run db:init
+    healthCheckPath: /api/health
+    envVars:
+      - fromGroup: schedura-mysql
+      - fromGroup: schedura-service-auth
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: schedura-mysql-a05chandak
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_INIT_ATTEMPTS
+        value: "60"
+      - key: CLIENT_URL
+        value: https://schedura-web-a05chandak.onrender.com
+
+  - type: web
+    runtime: docker
+    name: schedura-ai-a05chandak
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: ai-service
+    branch: feature/schedura-ai
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: schedura-service-auth
+      - key: CLIENT_URL
+        value: https://schedura-web-a05chandak.onrender.com
+      - key: SCHEDURA_API_HOST
+        fromService:
+          type: web
+          name: schedura-api-a05chandak
+          property: host
+      - key: SCHEDURA_API_PORT
+        fromService:
+          type: web
+          name: schedura-api-a05chandak
+          property: port
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "20"
+      - key: TOOL_TIMEOUT_SECONDS
+        value: "10"
+      - key: POLICY_DB_PATH
+        value: /var/data/policy_vectors.db
+      - key: POLICY_DOCUMENTS_DIR
+        value: policy_docs
+      - key: POLICY_TOP_K
+        value: "4"
+    disk:
+      name: schedura-policy-data
+      mountPath: /var/data
+      sizeGB: 1
+
+  - type: web
+    runtime: static
+    name: schedura-web-a05chandak
+    rootDir: client
+    branch: feature/schedura-ai
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://schedura-api-a05chandak.onrender.com/api
+      - key: VITE_AI_API_URL
+        value: https://schedura-ai-a05chandak.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+envVarGroups:
+  - name: schedura-mysql
+    envVars:
+      - key: MYSQL_DATABASE
+        value: schedura
+      - key: MYSQL_USER
+        value: schedura
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+
+  - name: schedura-service-auth
+    envVars:
+      - key: AI_SERVICE_TOKEN
+        generateValue: true

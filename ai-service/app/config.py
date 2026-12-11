@@ -6,10 +6,21 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def schedura_api_url() -> str:
+    explicit_url = os.getenv("SCHEDURA_API_URL")
+    if explicit_url:
+        return explicit_url.rstrip("/")
+    private_host = os.getenv("SCHEDURA_API_HOST")
+    if private_host:
+        private_port = os.getenv("SCHEDURA_API_PORT", "10000")
+        return f"http://{private_host}:{private_port}/api"
+    return "http://localhost:4000/api"
+
+
 @dataclass(frozen=True)
 class Settings:
     client_url: str = os.getenv("CLIENT_URL", "http://localhost:5173")
-    schedura_api_url: str = os.getenv("SCHEDURA_API_URL", "http://localhost:4000/api").rstrip("/")
+    schedura_api_url: str = schedura_api_url()
     service_token: str = os.getenv("AI_SERVICE_TOKEN", "")
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
