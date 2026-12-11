@@ -48,14 +48,25 @@ app.add_middleware(
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
+    backend_error: dict[str, Any] | None = None
     try:
         await app.state.backend.get_context()
         backend = "connected"
-    except Exception:
+    except BackendToolError as exc:
         backend = "disconnected"
+        backend_error = {
+            "type": "backend_tool_error",
+            "statusCode": exc.status_code,
+            "message": str(exc),
+        }
+    except Exception as exc:
+        backend = "disconnected"
+        backend_error = {"type": type(exc).__name__}
     return {
         "status": "ok" if backend == "connected" else "degraded",
         "backend": backend,
+        "backendError": backend_error,
+        "serviceAuthConfigured": bool(settings.service_token),
         "geminiConfigured": bool(settings.gemini_api_key),
         "geminiModel": settings.gemini_model,
         "llmMode": "gemini" if settings.gemini_api_key else "deterministic_fallback",
