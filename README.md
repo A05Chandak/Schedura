@@ -180,10 +180,3 @@ This configuration stays within the providers' free quotas. Render free services
 - The AI path has host-wide conflict locking; the legacy public booking path has not been upgraded to use the same advisory lock.
 - Deployment access was not available, so no production deployment success is claimed.
 
-## Resume-ready verified bullets
-
-- Built an approval-gated scheduling copilot with FastAPI, LangGraph, Gemini structured output, Express tool boundaries, and transactional MySQL execution.
-- Implemented idempotent create/cancel/reschedule proposals with expiry, ownership revalidation, advisory locks, and concurrent-conflict prevention verified by nine database integration scenarios.
-- Added persistent policy retrieval with chunking, vector search, grounded answers, and validated source citations while retaining deterministic booking enforcement.
-- Created a 36-scenario evaluation harness reporting classification, tool selection, completion, conflict prevention, approval compliance, and latency without fabricating live-model results.
-- Delivered a database-backed Agent Activity dashboard and Docker/Render deployment configuration with persistent policy-vector storage.
